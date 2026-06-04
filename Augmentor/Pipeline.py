@@ -129,23 +129,7 @@ class Pipeline(object):
         :type ground_truth_output_directory: String
         :return: None
         """
-
-        # Check if the source directory for the original images to augment exists at all
-        if not os.path.exists(source_directory):
-            raise IOError("The source directory you specified does not exist.")
-
-        # If a ground truth directory is being specified we will check here if the path exists at all.
-        if ground_truth_directory:
-            if not os.path.exists(ground_truth_directory):
-                raise IOError("The ground truth source directory you specified does not exist.")
-
-        # Get absolute path for output
-        abs_output_directory = os.path.join(source_directory, output_directory)
-
-        # Scan the directory that user supplied.
-        self.augmentor_images, self.class_labels = scan(source_directory, abs_output_directory)
-
-        self._check_images(abs_output_directory)
+        pass
 
     def _populate_image_arrays(self):
         """
@@ -155,8 +139,7 @@ class Pipeline(object):
         Currently not implemented.
         :return: None
         """
-        warnings.warn("Currently not implemented. Do not call directly.")
-        return 1
+        pass
 
     def _check_images(self, abs_output_directory):
         """
@@ -165,34 +148,7 @@ class Pipeline(object):
         :param abs_output_directory: the absolute path of the output directory
         :return:
         """
-        # Make output directory/directories
-        if len(set(self.class_labels)) <= 1:
-            if not os.path.exists(abs_output_directory):
-                try:
-                    os.makedirs(abs_output_directory)
-                except IOError:
-                    print("Insufficient rights to read or write output directory (%s)"
-                          % abs_output_directory)
-        else:
-            for class_label in self.class_labels:
-                if not os.path.exists(os.path.join(abs_output_directory, str(class_label[0]))):
-                    try:
-                        os.makedirs(os.path.join(abs_output_directory, str(class_label[0])))
-                    except IOError:
-                        print("Insufficient rights to read or write output directory (%s)"
-                              % abs_output_directory)
-        for augmentor_image in self.augmentor_images:
-            try:
-                with Image.open(augmentor_image.image_path) as opened_image:
-                    self.distinct_dimensions.add(opened_image.size)
-                    self.distinct_formats.add(opened_image.format)
-            except IOError as e:
-                print("There is a problem with image %s in your source directory: %s"
-                      % (augmentor_image.image_path, e.message))
-                self.augmentor_images.remove(augmentor_image)
-
-        sys.stdout.write("Initialised with %s image(s) found.\n" % len(self.augmentor_images))
-        sys.stdout.write("Output directory set to %s." % abs_output_directory)
+        pass
 
     def _execute(self, augmentor_image, save_to_disk=True, multi_threaded=True):
         """
@@ -210,75 +166,7 @@ class Pipeline(object):
         :type save_to_disk: Boolean
         :return: The augmented image.
         """
-
-        images = []
-
-        if augmentor_image.image_path is not None:
-            images.append(Image.open(augmentor_image.image_path))
-
-        # What if they are array data?
-        if augmentor_image.pil_images is not None:
-            images.append(augmentor_image.pil_images)
-
-        if augmentor_image.ground_truth is not None:
-            if isinstance(augmentor_image.ground_truth, list):
-                for image in augmentor_image.ground_truth:
-                    images.append(Image.open(image))
-            else:
-                images.append(Image.open(augmentor_image.ground_truth))
-
-        for operation in self.operations:
-            r = round(random.uniform(0, 1), 1)
-            if r <= operation.probability:
-                images = operation.perform_operation(images)
-
-        # TEMP FOR TESTING
-        # save_to_disk = False
-
-        if save_to_disk:
-            file_name = str(uuid.uuid4())
-            try:
-                for i in range(len(images)):
-                    if i == 0:
-                        save_name = augmentor_image.class_label \
-                                    + "_original_" \
-                                    + os.path.basename(augmentor_image.image_path) \
-                                    + "_" \
-                                    + file_name \
-                                    + "." \
-                                    + (self.save_format if self.save_format else augmentor_image.file_format)
-
-                        images[i].save(os.path.join(augmentor_image.output_directory, save_name))
-
-                    else:
-                        save_name = "_groundtruth_(" \
-                                    + str(i) \
-                                    + ")_" \
-                                    + augmentor_image.class_label \
-                                    + "_" \
-                                    + os.path.basename(augmentor_image.image_path) \
-                                    + "_" \
-                                    + file_name \
-                                    + "." \
-                                    + (self.save_format if self.save_format else augmentor_image.file_format)
-
-                        images[i].save(os.path.join(augmentor_image.output_directory, save_name))
-
-            except IOError as e:
-                print("Error writing %s, %s. Change save_format to PNG?" % (file_name, e.message))
-                print("You can change the save format using the set_save_format(save_format) function.")
-                print("By passing save_format=\"auto\", Augmentor can save in the correct format automatically.")
-
-        # TODO: Fix this really strange behaviour.
-        # As a workaround, we can pass the same back and basically
-        # ignore the multi_threaded parameter completely for now.
-        # if multi_threaded:
-        #   return os.path.basename(augmentor_image.image_path)
-        # else:
-        #   return images[0]  # Here we return only the first image for the generators.
-
-        # return images[0]  # old method.
-        return images[0]
+        pass
 
     def _execute_with_array(self, image):
         """
@@ -287,17 +175,7 @@ class Pipeline(object):
         :type image: Array like object.
         :return: The augmented image.
         """
-
-        pil_image = [Image.fromarray(image)]
-
-        for operation in self.operations:
-            r = round(random.uniform(0, 1), 1)
-            if r <= operation.probability:
-                pil_image = operation.perform_operation(pil_image)
-
-        numpy_array = np.asarray(pil_image[0])
-
-        return numpy_array
+        pass
 
     def set_save_format(self, save_format):
         """
@@ -317,11 +195,7 @@ class Pipeline(object):
          when writing to disk.
         :return: None
         """
-
-        if save_format == "auto":
-            self.save_format = None
-        else:
-            self.save_format = save_format
+        pass
 
     def sample(self, n, multi_threaded=True):
         """
@@ -344,32 +218,7 @@ class Pipeline(object):
         :type multi_threaded: Boolean
         :return: None
         """
-        if len(self.augmentor_images) == 0:
-            raise IndexError("There are no images in the pipeline. "
-                             "Add a directory using add_directory(), "
-                             "pointing it to a directory containing images.")
-
-        if len(self.operations) == 0:
-            raise IndexError("There are no operations associated with this pipeline.")
-
-        if n == 0:
-            augmentor_images = self.augmentor_images
-        else:
-            augmentor_images = [random.choice(self.augmentor_images) for _ in range(n)]
-
-        if multi_threaded:
-            # TODO: Restore the functionality (appearance of progress bar) from the pre-multi-thread code above.
-            with tqdm(total=len(augmentor_images), desc="Executing Pipeline", unit=" Samples") as progress_bar:
-                with ThreadPoolExecutor(max_workers=None) as executor:
-                    for result in executor.map(self, augmentor_images):
-                        progress_bar.set_description("Processing %s" % result)
-                        progress_bar.update(1)
-        else:
-            with tqdm(total=len(augmentor_images), desc="Executing Pipeline", unit=" Samples") as progress_bar:
-                for augmentor_image in augmentor_images:
-                    self._execute(augmentor_image)
-                    progress_bar.set_description("Processing %s" % os.path.basename(augmentor_image.image_path))
-                    progress_bar.update(1)
+        pass
 
         # This does not work as it did in the pre-multi-threading code above for some reason.
         # progress_bar.close()
@@ -387,10 +236,7 @@ class Pipeline(object):
 
         :return: None
         """
-
-        self.sample(0, multi_threaded=True)
-
-        return None
+        pass
 
     def sample_with_array(self, image_array, save_to_disk=False):
         """
@@ -403,10 +249,7 @@ class Pipeline(object):
         :param save_to_disk: Whether to save to disk or not (default).
         :return:
         """
-        a = AugmentorImage(image_path=None, output_directory=None)
-        a.image_PIL = Image.fromarray(image_array)
-
-        return self._execute(a, save_to_disk)
+        pass
 
     @staticmethod
     def categorical_labels(numerical_labels):
@@ -417,45 +260,16 @@ class Pipeline(object):
         :type numerical_labels: Array-like list.
         :return: The categorical labels.
         """
-        # class_labels_np = np.array([x.class_label_int for x in numerical_labels])
-        class_labels_np = np.array(numerical_labels)
-        one_hot_encoding = np.zeros((class_labels_np.size, class_labels_np.max() + 1))
-        one_hot_encoding[np.arange(class_labels_np.size), class_labels_np] = 1
-        one_hot_encoding = one_hot_encoding.astype(np.uint)
-
-        return one_hot_encoding
+        pass
 
     def image_generator(self):
         """
         Deprecated. Use the sample function and return a generator.
         :return: A random image passed through the pipeline.
         """
-        warnings.warn("This function has been deprecated.", DeprecationWarning)
+        pass
 
-        while True:
-            im_index = random.randint(0, len(self.augmentor_images)-1)  # Fix for issue 52.
-            yield self._execute(self.augmentor_images[im_index], save_to_disk=False)
 
-    def generator_threading_tests(self, batch_size):
-
-        while True:
-
-            return_results = []
-
-            augmentor_images = [random.choice(self.augmentor_images) for _ in range(batch_size)]
-
-            with ThreadPoolExecutor(max_workers=None) as executor:
-                for result in executor.map(self, augmentor_images):
-                    return_results.append(result)
-
-            yield return_results
-
-    def generator_threading_tests_with_matrix_data(self, images, label):
-
-        self.augmentor_images = [AugmentorImage(image_path=None, output_directory=None, pil_images=x, label=y)
-                                 for x, y in zip(images, label)]
-
-        return 1
 
     # TODO: Fix: scaled=True results in an error.
     def keras_generator(self, batch_size, scaled=True, image_data_format="channels_last"):
@@ -495,57 +309,7 @@ class Pipeline(object):
         :type image_data_format: String
         :return: An image generator.
         """
-
-        if image_data_format not in ["channels_first", "channels_last"]:
-            warnings.warn("To work with Keras, must be one of channels_first or channels_last.")
-
-        while True:
-
-            # Randomly select 25 images for augmentation and yield the
-            # augmented images.
-            # X = np.array([])
-            # y = np.array([])
-            # The correct thing to do here is to pre-allocate
-            # batch = np.ndarray((batch_size, 28, 28, 1))
-
-            X = []
-            y = []
-
-            for i in range(batch_size):
-
-                # Pre-allocate
-                # batch[i:i+28]
-
-                # Select random image, get image array and label
-                random_image_index = random.randint(0, len(self.augmentor_images)-1)
-                numpy_array = np.asarray(self._execute(self.augmentor_images[random_image_index], save_to_disk=False))
-                label = self.augmentor_images[random_image_index].categorical_label
-
-                # Reshape
-                w = numpy_array.shape[0]
-                h = numpy_array.shape[1]
-
-                if np.ndim(numpy_array) == 2:
-                    l = 1
-                else:
-                    l = np.shape(numpy_array)[2]
-
-                if image_data_format == "channels_last":
-                    numpy_array = numpy_array.reshape(w, h, l)
-                elif image_data_format == "channels_first":
-                    numpy_array = numpy_array.reshape(l, w, h)
-
-                X.append(numpy_array)
-                y.append(label)
-
-            X = np.asarray(X)
-            y = np.asarray(y)
-
-            if scaled:
-                X = X.astype('float32')
-                X /= 255.  # PR #126
-
-            yield (X, y)
+        pass
 
     def keras_generator_from_array(self, images, labels, batch_size, scaled=True, image_data_format="channels_last"):
         """
@@ -596,61 +360,7 @@ class Pipeline(object):
         :param image_data_format: String
         :return: An image generator.
         """
-
-        # Here, we will expect an matrix in the shape (l, x, y)
-        # where l is the number of images
-
-        # Check if the labels and images align
-        if len(images) != len(labels):
-            raise IndexError("The number of images does not match the number of labels.")
-
-        while True:
-
-            X = []
-            y = []
-
-            for i in range(batch_size):
-
-                random_image_index = random.randint(0, len(images)-1)
-
-                # Before passing the image we must format it in a shape that
-                # Pillow can understand, that is either (w, h) for greyscale
-                # or (w, h, num_channels) for RGB, RGBA, or CMYK images.
-                # PIL expects greyscale or B&W images in the form (w, h)
-                # and RGB(A) images images in the form (w, h, n) where n is
-                # the number of channels, which is 3 or 4.
-                # However, Keras often works with greyscale/B&W images in the
-                # form (w, h, 1). We will convert all images to (w, h) if they
-                #  are not RGB, otherwise we will use (w, h, n).
-                if np.ndim(images) == 3:
-                    l = 1
-                else:
-                    l = np.shape(images)[-1]
-
-                w = images[random_image_index].shape[0]
-                h = images[random_image_index].shape[1]
-
-                if l == 1:
-                    numpy_array = self._execute_with_array(np.reshape(images[random_image_index], (w, h)))
-                else:
-                    numpy_array = self._execute_with_array(np.reshape(images[random_image_index], (w, h, l)))
-
-                if image_data_format == "channels_first":
-                    numpy_array = numpy_array.reshape(l, w, h)
-                elif image_data_format == "channels_last":
-                    numpy_array = numpy_array.reshape(w, h, l)
-
-                X.append(numpy_array)
-                y.append(labels[random_image_index])
-
-            X = np.asarray(X)
-            y = np.asarray(y)
-
-            if scaled:
-                X = X.astype('float32')
-                X /= 255.  # PR #126
-
-            yield(X, y)
+        pass
 
     def keras_preprocess_func(self):
         """
@@ -673,16 +383,7 @@ class Pipeline(object):
 
         :return: The pipeline as a function.
         """
-        def _transform_keras_preprocess_func(image):
-            image = Image.fromarray(np.uint8(255 * image))
-            for operation in self.operations:
-                r = random.uniform(0, 1)
-                if r < operation.probability:
-                    image = operation.perform_operation([image])[0]
-            #a = AugmentorImage(image_path=None, output_directory=None)
-            #a.image_PIL =
-            return image #self._execute(a)
-        return _transform_keras_preprocess_func
+        pass
 
     def torch_transform(self):
         """
@@ -702,14 +403,7 @@ class Pipeline(object):
 
         :return: The pipeline as a function.
         """
-        def _transform(image):
-            for operation in self.operations:
-                r = random.uniform(0, 1)
-                if r < operation.probability:
-                    image = operation.perform_operation([image])[0]
-            return image
-
-        return _transform
+        pass
 
     def add_operation(self, operation):
         """
@@ -727,10 +421,7 @@ class Pipeline(object):
         :type operation: Operation
         :return: None
         """
-        if isinstance(operation, Operation):
-            self.operations.append(operation)
-        else:
-            raise TypeError("Must be of type Operation to be added to the pipeline.")
+        pass
 
     def remove_operation(self, operation_index=-1):
         """
@@ -746,9 +437,7 @@ class Pipeline(object):
         :return: The removed operation. You can reinsert this at end of the
          pipeline using :func:`add_operation` if required.
         """
-
-        # Python's own List exceptions can handle erroneous user input.
-        self.operations.pop(operation_index)
+        pass
 
     def add_further_directory(self, new_source_directory, new_output_directory="output"):
         """
@@ -761,13 +450,7 @@ class Pipeline(object):
         :type new_output_directory: String
         :return: None
         """
-        if not os.path.exists(new_source_directory):
-            raise IOError("The path does not appear to exist.")
-
-        self._populate(source_directory=new_source_directory,
-                       output_directory=new_output_directory,
-                       ground_truth_directory=None,
-                       ground_truth_output_directory=new_output_directory)
+        pass
 
     def status(self):
         """
@@ -786,45 +469,7 @@ class Pipeline(object):
 
         :return: None
         """
-        # TODO: Return this as a dictionary of some kind and print from the dict if in console
-        print("Operations: %s" % len(self.operations))
-
-        if len(self.operations) != 0:
-            operation_index = 0
-            for operation in self.operations:
-                print("\t%s: %s (" % (operation_index, operation), end="")
-                for operation_attribute, operation_value in operation.__dict__.items():
-                    print("%s=%s " % (operation_attribute, operation_value), end="")
-                print(")")
-                operation_index += 1
-
-        print("Images: %s" % len(self.augmentor_images))
-
-        # TODO: find a better way that doesn't need to iterate over every image
-        # TODO: get rid of this label_pair property as nowhere else uses it
-        # Check if we have any labels before printing label information.
-        label_count = 0
-        for image in self.augmentor_images:
-            if image.label_pair is not None:
-                label_count += 1
-
-        if label_count != 0:
-            label_pairs = sorted(set([x.label_pair for x in self.augmentor_images]))
-
-            print("Classes: %s" % len(label_pairs))
-
-            for label_pair in label_pairs:
-                print ("\tClass index: %s Class label: %s " % (label_pair[0], label_pair[1]))
-
-        if len(self.augmentor_images) != 0:
-            print("Dimensions: %s" % len(self.distinct_dimensions))
-            for distinct_dimension in self.distinct_dimensions:
-                print("\tWidth: %s Height: %s" % (distinct_dimension[0], distinct_dimension[1]))
-            print("Formats: %s" % len(self.distinct_formats))
-            for distinct_format in self.distinct_formats:
-                print("\t %s" % distinct_format)
-
-        print("\nYou can remove operations using the appropriate index and the remove_operation(index) function.")
+        pass
 
     @staticmethod
     def set_seed(seed):
@@ -835,8 +480,7 @@ class Pipeline(object):
         :type seed: Integer
         :return: None
         """
-        random.seed(seed)
-        np.random.seed(seed)
+        pass
 
     # TODO: Implement
     # def subtract_mean(self, probability=1):
@@ -857,10 +501,7 @@ class Pipeline(object):
         :type probability: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(Rotate(probability=probability, rotation=90))
+        pass
 
     def rotate180(self, probability):
         """
@@ -875,10 +516,7 @@ class Pipeline(object):
         :type probability: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(Rotate(probability=probability, rotation=180))
+        pass
 
     def rotate270(self, probability):
         """
@@ -893,10 +531,7 @@ class Pipeline(object):
         :type probability: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(Rotate(probability=probability, rotation=270))
+        pass
 
     def rotate_random_90(self, probability):
         """
@@ -915,10 +550,7 @@ class Pipeline(object):
         :type probability: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(Rotate(probability=probability, rotation=-1))
+        pass
 
     def rotate(self, probability, max_left_rotation, max_right_rotation):
         """
@@ -953,15 +585,7 @@ class Pipeline(object):
         :type max_right_rotation: Integer
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        if not 0 <= max_left_rotation <= 25:
-            raise ValueError("The max_left_rotation argument must be between 0 and 25.")
-        if not 0 <= max_right_rotation <= 25:
-            raise ValueError("The max_right_rotation argument must be between 0 and 25.")
-        else:
-            self.add_operation(RotateRange(probability=probability, max_left_rotation=ceil(max_left_rotation),
-                                           max_right_rotation=ceil(max_right_rotation)))
+        pass
 
     def rotate_without_crop(self, probability, max_left_rotation, max_right_rotation, expand=False, fillcolor=None):
         """
@@ -990,9 +614,7 @@ class Pipeline(object):
          of int numbers.
         :return: None
         """
-        self.add_operation(RotateStandard(probability=probability, max_left_rotation=ceil(max_left_rotation),
-                                          max_right_rotation=ceil(max_right_rotation), expand=expand,
-                                          fillcolor=fillcolor))
+        pass
 
     def flip_top_bottom(self, probability):
         """
@@ -1006,10 +628,7 @@ class Pipeline(object):
         :type probability: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(Flip(probability=probability, top_bottom_left_right="TOP_BOTTOM"))
+        pass
 
     def flip_left_right(self, probability):
         """
@@ -1023,10 +642,7 @@ class Pipeline(object):
         :type probability: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(Flip(probability=probability, top_bottom_left_right="LEFT_RIGHT"))
+        pass
 
     def flip_random(self, probability):
         """
@@ -1041,10 +657,7 @@ class Pipeline(object):
         :type probability: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(Flip(probability=probability, top_bottom_left_right="RANDOM"))
+        pass
 
     def random_distortion(self, probability, grid_width, grid_height, magnitude):
         """
@@ -1075,11 +688,7 @@ class Pipeline(object):
         :type magnitude: Integer
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(Distort(probability=probability, grid_width=grid_width,
-                                       grid_height=grid_height, magnitude=magnitude))
+        pass
 
     def gaussian_distortion(self, probability, grid_width, grid_height, magnitude, corner, method, mex=0.5, mey=0.5,
                             sdx=0.05, sdy=0.05):
@@ -1137,14 +746,7 @@ class Pipeline(object):
 
          e^{- \Big( \\frac{(x-\\text{mex})^2}{\\text{sdx}} + \\frac{(y-\\text{mey})^2}{\\text{sdy}} \Big) }
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(GaussianDistortion(probability=probability, grid_width=grid_width,
-                                                  grid_height=grid_height,
-                                                  magnitude=magnitude, corner=corner,
-                                                  method=method,  mex=mex,
-                                                  mey=mey, sdx=sdx, sdy=sdy))
+        pass
 
     def zoom(self, probability, min_factor, max_factor):
         """
@@ -1169,12 +771,7 @@ class Pipeline(object):
         :type max_factor: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif min_factor <= 0:
-            raise ValueError("The min_factor argument must be greater than 0.")
-        else:
-            self.add_operation(Zoom(probability=probability, min_factor=min_factor, max_factor=max_factor))
+        pass
 
     def zoom_random(self, probability, percentage_area, randomise_percentage_area=False):
         """
@@ -1194,14 +791,7 @@ class Pipeline(object):
          between 0 and :attr:`percentage_area`.
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0.1 <= percentage_area < 1:
-            raise ValueError("The percentage_area argument must be greater than 0.1 and less than 1.")
-        elif not isinstance(randomise_percentage_area, bool):
-            raise ValueError("The randomise_percentage_area argument must be True or False.")
-        else:
-            self.add_operation(ZoomRandom(probability=probability, percentage_area=percentage_area, randomise=randomise_percentage_area))
+        pass
 
     def crop_by_size(self, probability, width, height, centre=True):
         """
@@ -1230,16 +820,7 @@ class Pipeline(object):
         :type centre: Boolean
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif width <= 1:
-            raise ValueError("The width argument must be greater than 1.")
-        elif height <= 1:
-            raise ValueError("The height argument must be greater than 1.")
-        elif not isinstance(centre, bool):
-            raise ValueError("The centre argument must be True or False.")
-        else:
-            self.add_operation(Crop(probability=probability, width=width, height=height, centre=centre))
+        pass
 
     def crop_centre(self, probability, percentage_area, randomise_percentage_area=False):
         """
@@ -1257,15 +838,7 @@ class Pipeline(object):
         :type randomise_percentage_area: Boolean
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0.1 <= percentage_area < 1:
-            raise ValueError("The percentage_area argument must be greater than 0.1 and less than 1.")
-        elif not isinstance(randomise_percentage_area, bool):
-            raise ValueError("The randomise_percentage_area argument must be True or False.")
-        else:
-            self.add_operation(CropPercentage(probability=probability, percentage_area=percentage_area, centre=True,
-                                              randomise_percentage_area=randomise_percentage_area))
+        pass
 
     def crop_random(self, probability, percentage_area, randomise_percentage_area=False):
         """
@@ -1287,15 +860,7 @@ class Pipeline(object):
         :type randomise_percentage_area: Boolean
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0.1 <= percentage_area < 1:
-            raise ValueError("The percentage_area argument must be greater than 0.1 and less than 1.")
-        elif not isinstance(randomise_percentage_area, bool):
-            raise ValueError("The randomise_percentage_area argument must be True or False.")
-        else:
-            self.add_operation(CropPercentage(probability=probability, percentage_area=percentage_area, centre=False,
-                                              randomise_percentage_area=randomise_percentage_area))
+        pass
 
     def histogram_equalisation(self, probability=1.0):
         """
@@ -1307,10 +872,7 @@ class Pipeline(object):
         :type probability: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(HistogramEqualisation(probability=probability))
+        pass
 
     def scale(self, probability, scale_factor):
         """
@@ -1327,12 +889,7 @@ class Pipeline(object):
         :type scale_factor: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif scale_factor <= 1.0:
-            raise ValueError("The scale_factor argument must be greater than 1.")
-        else:
-            self.add_operation(Scale(probability=probability, scale_factor=scale_factor))
+        pass
 
     def resize(self, probability, width, height, resample_filter="BICUBIC"):
         """
@@ -1352,16 +909,7 @@ class Pipeline(object):
         :type resample_filter: String
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not width > 1:
-            raise ValueError("Width must be greater than 1.")
-        elif not height > 1:
-            raise ValueError("Height must be greater than 1.")
-        elif resample_filter not in Pipeline._legal_filters:
-            raise ValueError("The save_filter argument must be one of %s." % Pipeline._legal_filters)
-        else:
-            self.add_operation(Resize(probability=probability, width=width, height=height, resample_filter=resample_filter))
+        pass
 
     def skew_left_right(self, probability, magnitude=1):
         """
@@ -1380,12 +928,7 @@ class Pipeline(object):
         :type magnitude: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0 < magnitude <= 1:
-            raise ValueError("The magnitude argument must be greater than 0 and less than or equal to 1.")
-        else:
-            self.add_operation(Skew(probability=probability, skew_type="TILT_LEFT_RIGHT", magnitude=magnitude))
+        pass
 
     def skew_top_bottom(self, probability, magnitude=1):
         """
@@ -1404,14 +947,7 @@ class Pipeline(object):
         :type magnitude: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0 < magnitude <= 1:
-            raise ValueError("The magnitude argument must be greater than 0 and less than or equal to 1.")
-        else:
-            self.add_operation(Skew(probability=probability,
-                                    skew_type="TILT_TOP_BOTTOM",
-                                    magnitude=magnitude))
+        pass
 
     def skew_tilt(self, probability, magnitude=1):
         """
@@ -1431,14 +967,7 @@ class Pipeline(object):
         :type magnitude: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0 < magnitude <= 1:
-            raise ValueError("The magnitude argument must be greater than 0 and less than or equal to 1.")
-        else:
-            self.add_operation(Skew(probability=probability,
-                                    skew_type="TILT",
-                                    magnitude=magnitude))
+        pass
 
     def skew_corner(self, probability, magnitude=1):
         """
@@ -1452,14 +981,7 @@ class Pipeline(object):
          and 1.0.
         :return:
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0 < magnitude <= 1:
-            raise ValueError("The magnitude argument must be greater than 0 and less than or equal to 1.")
-        else:
-            self.add_operation(Skew(probability=probability,
-                                    skew_type="CORNER",
-                                    magnitude=magnitude))
+        pass
 
     def skew(self, probability, magnitude=1):
         """
@@ -1476,14 +998,7 @@ class Pipeline(object):
         :type magnitude: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0 < magnitude <= 1:
-            raise ValueError("The magnitude argument must be greater than 0 and less than or equal to 1.")
-        else:
-            self.add_operation(Skew(probability=probability,
-                                    skew_type="RANDOM",
-                                    magnitude=magnitude))
+        pass
 
     def shear(self, probability, max_shear_left, max_shear_right):
         """
@@ -1501,16 +1016,7 @@ class Pipeline(object):
          right. Cannot be larger than 25 degrees.
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0 < max_shear_left <= 25:
-            raise ValueError("The max_shear_left argument must be between 0 and 25.")
-        elif not 0 < max_shear_right <= 25:
-            raise ValueError("The max_shear_right argument must be between 0 and 25.")
-        else:
-            self.add_operation(Shear(probability=probability,
-                                     max_shear_left=max_shear_left,
-                                     max_shear_right=max_shear_right))
+        pass
 
     def greyscale(self, probability):
         """
@@ -1525,10 +1031,7 @@ class Pipeline(object):
         :type probability: Float
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(Greyscale(probability=probability))
+        pass
 
     def black_and_white(self, probability, threshold=128):
         """
@@ -1549,12 +1052,7 @@ class Pipeline(object):
         :type threshold: Integer
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0 <= threshold <= 255:
-            raise ValueError("The threshold must be between 0 and 255.")
-        else:
-            self.add_operation(BlackAndWhite(probability=probability, threshold=threshold))
+        pass
 
     def invert(self, probability):
         """
@@ -1569,10 +1067,7 @@ class Pipeline(object):
          it is recommended that the probability be set to 1.
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        else:
-            self.add_operation(Invert(probability=probability))
+        pass
 
     def random_brightness(self,probability,min_factor,max_factor):
         """
@@ -1586,14 +1081,7 @@ class Pipeline(object):
          The value  0.0 gives a black image, value 1.0 gives the original image, value bigger than 1.0 gives more bright image.
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0 <= min_factor <= max_factor:
-            raise ValueError("The min_factor must be between 0 and max_factor.")
-        elif not min_factor <= max_factor:
-            raise ValueError("The max_factor must be bigger min_factor.")
-        else:
-            self.add_operation(RandomBrightness(probability=probability, min_factor=min_factor,max_factor=max_factor))
+        pass
 
     def random_color(self,probability,min_factor,max_factor):
         """
@@ -1607,14 +1095,7 @@ class Pipeline(object):
          The value 0.0 gives a black and white image, value 1.0 gives the original image.
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0 <= min_factor <= max_factor:
-            raise ValueError("The min_factor must be between 0 and max_factor.")
-        elif not min_factor <= max_factor:
-            raise ValueError("The max_factor must be bigger min_factor.")
-        else:
-            self.add_operation(RandomColor(probability=probability, min_factor=min_factor,max_factor=max_factor))
+        pass
 
     def random_contrast(self,probability,min_factor,max_factor):
         """
@@ -1628,14 +1109,7 @@ class Pipeline(object):
          The value  0.0 gives s solid grey image, value 1.0 gives the original image.
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0 <= min_factor <= max_factor:
-            raise ValueError("The min_factor must be between 0 and max_factor.")
-        elif not min_factor <= max_factor:
-            raise ValueError("The max_factor must be bigger min_factor.")
-        else:
-            self.add_operation(RandomContrast(probability=probability, min_factor=min_factor,max_factor=max_factor))
+        pass
 
     def random_erasing(self, probability, rectangle_area):
         """
@@ -1662,12 +1136,7 @@ class Pipeline(object):
          with the random rectangle, between 0.01 and 1.
         :return: None
         """
-        if not 0 < probability <= 1:
-            raise ValueError(Pipeline._probability_error_text)
-        elif not 0.01 <= rectangle_area <= 1:
-            raise ValueError("The rectangle_area must be between 0.01 and 1.")
-        else:
-            self.add_operation(RandomErasing(probability=probability, rectangle_area=rectangle_area))
+        pass
 
     def ground_truth(self, ground_truth_directory):
         """
@@ -1701,43 +1170,7 @@ class Pipeline(object):
         :type ground_truth_directory: String
         :return: None.
         """
-
-        num_of_ground_truth_images_added = 0
-
-        # Progress bar
-        progress_bar = tqdm(total=len(self.augmentor_images), desc="Processing", unit=' Images', leave=False)
-
-        if len(self.class_labels) == 1:
-            for augmentor_image_idx in range(len(self.augmentor_images)):
-                ground_truth_image = os.path.join(ground_truth_directory,
-                                                  self.augmentor_images[augmentor_image_idx].image_file_name)
-                if os.path.isfile(ground_truth_image):
-                    self.augmentor_images[augmentor_image_idx].ground_truth = ground_truth_image
-                    num_of_ground_truth_images_added += 1
-        else:
-            for i in range(len(self.class_labels)):
-                for augmentor_image_idx in range(len(self.augmentor_images)):
-                    ground_truth_image = os.path.join(ground_truth_directory,
-                                                      self.augmentor_images[augmentor_image_idx].class_label,
-                                                      self.augmentor_images[augmentor_image_idx].image_file_name)
-                    if os.path.isfile(ground_truth_image):
-                        if self.augmentor_images[augmentor_image_idx].class_label == self.class_labels[i][0]:
-                            # Check files are the same size. There may be a better way to do this.
-                            original_image_dimensions = \
-                                Image.open(self.augmentor_images[augmentor_image_idx].image_path).size
-                            ground_image_dimensions = Image.open(ground_truth_image).size
-                            if original_image_dimensions == ground_image_dimensions:
-                                self.augmentor_images[augmentor_image_idx].ground_truth = ground_truth_image
-                                num_of_ground_truth_images_added += 1
-                                progress_bar.update(1)
-
-        progress_bar.close()
-
-        # May not be required after all, check later.
-        if num_of_ground_truth_images_added != 0:
-            self.process_ground_truth_images = True
-
-        print("%s ground truth image(s) found." % num_of_ground_truth_images_added)
+        pass
 
     def get_ground_truth_paths(self):
         """
@@ -1748,13 +1181,7 @@ class Pipeline(object):
         :return: A list of tuples containing the image path and ground truth
          path pairs.
         """
-        paths = []
-
-        for augmentor_image in self.augmentor_images:
-            print("Image path: %s\nGround truth path: %s\n---\n" % (augmentor_image.image_path, augmentor_image.ground_truth))
-            paths.append((augmentor_image.image_path, augmentor_image.ground_truth))
-
-        return paths
+        pass
 
 
 class DataFramePipeline(Pipeline):
@@ -1781,12 +1208,6 @@ class DataFramePipeline(Pipeline):
 
         self._populate(source_dataframe, image_col, category_col, output_directory, save_format)
 
-    def _populate(self, source_dataframe, image_col, category_col, output_directory, save_format):
-        # Assume we have an absolute path for the output
-        # Scan the directory that user supplied.
-        self.augmentor_images, self.class_labels = scan_dataframe(source_dataframe, image_col, category_col, output_directory)
-
-        self._check_images(output_directory)
 
 
 class DataPipeline(Pipeline):
@@ -1840,21 +1261,9 @@ class DataPipeline(Pipeline):
     #     else:
     #         raise IOError("The provided argument, %s, is not a directory." % value)
 
-    @property
-    def augmentor_images(self):
-        return self._augmentor_images
 
-    @augmentor_images.setter
-    def augmentor_images(self, value):
-            self._augmentor_images = value
 
-    @property
-    def labels(self):
-        return self._labels
 
-    @labels.setter
-    def labels(self, value):
-        self._labels = value
 
     ####################################################################################################################
     # End Properties
@@ -1866,66 +1275,4 @@ class DataPipeline(Pipeline):
         """
         return self._execute(augmentor_image)
 
-    def generator(self, batch_size=1):
 
-        # If the number is 0 or negative, default it to 1
-        batch_size = 1 if (batch_size < 1) else batch_size
-
-        while True:
-
-            batch = []
-            y = []
-
-            for i in range(0, batch_size):
-
-                index = random.randint(0, len(self.augmentor_images) - 1)
-                images_to_yield = [Image.fromarray(x) for x in self.augmentor_images[index]]
-
-                for operation in self.operations:
-                    r = round(random.uniform(0, 1), 1)
-                    if r <= operation.probability:
-                        images_to_yield = operation.perform_operation(images_to_yield)
-
-                images_to_yield = [np.asarray(x) for x in images_to_yield]
-
-                if self.labels:
-                    batch.append(images_to_yield)
-                    y.append(self.labels[index])
-                else:
-                    batch.append(images_to_yield)
-
-            if self.labels:
-                yield batch, y
-            else:
-                yield batch
-
-    def sample(self, n):
-
-        batch = []
-        y = []
-
-        for i in range(0, n):
-
-            # We first get a random image(s) and label, because even if
-            # the pipeline does nothing (e.g. the probabilities are very low)
-            # then we return the images as they are, as the user requested.
-            index = random.randint(0, len(self.augmentor_images) - 1)
-            images_to_return = [Image.fromarray(x) for x in self.augmentor_images[index]]
-
-            for operation in self.operations:
-                r = round(random.uniform(0, 1), 1)
-                if r <= operation.probability:
-                    images_to_return = operation.perform_operation(images_to_return)
-
-            images_to_return = [np.asarray(x) for x in images_to_return]
-
-            if self.labels:
-                batch.append(images_to_return)
-                y.append(self.labels[index])
-            else:
-                batch.append(images_to_return)
-
-        if self.labels:
-            return batch, y
-        else:
-            return batch

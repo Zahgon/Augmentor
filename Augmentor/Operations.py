@@ -116,20 +116,7 @@ class HistogramEqualisation(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-        # If an image is a colour image, the histogram will
-        # will be computed on the flattened image, which fires
-        # a warning.
-        # We may want to apply this instead to each colour channel.
-        def do(image):
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                return ImageOps.equalize(image)
-
-        augmented_images = []
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Greyscale(Operation):
@@ -161,16 +148,7 @@ class Greyscale(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        def do(image):
-            return ImageOps.grayscale(image)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Invert(Operation):
@@ -199,16 +177,7 @@ class Invert(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        def do(image):
-            return ImageOps.invert(image)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class BlackAndWhite(Operation):
@@ -250,20 +219,7 @@ class BlackAndWhite(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        def do(image):
-            # An alternative would be to use
-            # PIL.ImageOps.posterize(image=image, bits=1)
-            # but this might be faster.
-            image = ImageOps.grayscale(image)
-            return image.point(lambda x: 0 if x < self.threshold else 255, '1')
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class RandomBrightness(Operation):
@@ -302,19 +258,7 @@ class RandomBrightness(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-        factor = np.random.uniform(self.min_factor, self.max_factor)
-
-        def do(image):
-
-            image_enhancer_brightness = ImageEnhance.Brightness(image)
-            return image_enhancer_brightness.enhance(factor)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class RandomColor(Operation):
@@ -353,19 +297,7 @@ class RandomColor(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-        factor = np.random.uniform(self.min_factor, self.max_factor)
-
-        def do(image):
-
-            image_enhancer_color = ImageEnhance.Color(image)
-            return image_enhancer_color.enhance(factor)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class RandomContrast(Operation):
@@ -404,19 +336,7 @@ class RandomContrast(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-        factor = np.random.uniform(self.min_factor, self.max_factor)
-
-        def do(image):
-
-            image_enhancer_contrast = ImageEnhance.Contrast(image)
-            return image_enhancer_contrast.enhance(factor)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Skew(Operation):
@@ -488,140 +408,7 @@ class Skew(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        # Width and height taken from first image in list.
-        # This requires that all ground truth images in the list
-        # have identical dimensions!
-        w, h = images[0].size
-
-        x1 = 0
-        x2 = h
-        y1 = 0
-        y2 = w
-
-        original_plane = [(y1, x1), (y2, x1), (y2, x2), (y1, x2)]
-
-        max_skew_amount = max(w, h)
-        max_skew_amount = int(ceil(max_skew_amount * self.magnitude))
-        skew_amount = random.randint(1, max_skew_amount)
-
-        # Old implementation, remove.
-        # if not self.magnitude:
-        #    skew_amount = random.randint(1, max_skew_amount)
-        # elif self.magnitude:
-        #    max_skew_amount /= self.magnitude
-        #    skew_amount = max_skew_amount
-
-        if self.skew_type == "RANDOM":
-            skew = random.choice(["TILT", "TILT_LEFT_RIGHT", "TILT_TOP_BOTTOM", "CORNER"])
-        else:
-            skew = self.skew_type
-
-        # We have two choices now: we tilt in one of four directions
-        # or we skew a corner.
-
-        if skew == "TILT" or skew == "TILT_LEFT_RIGHT" or skew == "TILT_TOP_BOTTOM":
-
-            if skew == "TILT":
-                skew_direction = random.randint(0, 3)
-            elif skew == "TILT_LEFT_RIGHT":
-                skew_direction = random.randint(0, 1)
-            elif skew == "TILT_TOP_BOTTOM":
-                skew_direction = random.randint(2, 3)
-
-            if skew_direction == 0:
-                # Left Tilt
-                new_plane = [(y1, x1 - skew_amount),  # Top Left
-                             (y2, x1),                # Top Right
-                             (y2, x2),                # Bottom Right
-                             (y1, x2 + skew_amount)]  # Bottom Left
-            elif skew_direction == 1:
-                # Right Tilt
-                new_plane = [(y1, x1),                # Top Left
-                             (y2, x1 - skew_amount),  # Top Right
-                             (y2, x2 + skew_amount),  # Bottom Right
-                             (y1, x2)]                # Bottom Left
-            elif skew_direction == 2:
-                # Forward Tilt
-                new_plane = [(y1 - skew_amount, x1),  # Top Left
-                             (y2 + skew_amount, x1),  # Top Right
-                             (y2, x2),                # Bottom Right
-                             (y1, x2)]                # Bottom Left
-            elif skew_direction == 3:
-                # Backward Tilt
-                new_plane = [(y1, x1),                # Top Left
-                             (y2, x1),                # Top Right
-                             (y2 + skew_amount, x2),  # Bottom Right
-                             (y1 - skew_amount, x2)]  # Bottom Left
-
-        if skew == "CORNER":
-
-            skew_direction = random.randint(0, 7)
-
-            if skew_direction == 0:
-                # Skew possibility 0
-                new_plane = [(y1 - skew_amount, x1), (y2, x1), (y2, x2), (y1, x2)]
-            elif skew_direction == 1:
-                # Skew possibility 1
-                new_plane = [(y1, x1 - skew_amount), (y2, x1), (y2, x2), (y1, x2)]
-            elif skew_direction == 2:
-                # Skew possibility 2
-                new_plane = [(y1, x1), (y2 + skew_amount, x1), (y2, x2), (y1, x2)]
-            elif skew_direction == 3:
-                # Skew possibility 3
-                new_plane = [(y1, x1), (y2, x1 - skew_amount), (y2, x2), (y1, x2)]
-            elif skew_direction == 4:
-                # Skew possibility 4
-                new_plane = [(y1, x1), (y2, x1), (y2 + skew_amount, x2), (y1, x2)]
-            elif skew_direction == 5:
-                # Skew possibility 5
-                new_plane = [(y1, x1), (y2, x1), (y2, x2 + skew_amount), (y1, x2)]
-            elif skew_direction == 6:
-                # Skew possibility 6
-                new_plane = [(y1, x1), (y2, x1), (y2, x2), (y1 - skew_amount, x2)]
-            elif skew_direction == 7:
-                # Skew possibility 7
-                new_plane = [(y1, x1), (y2, x1), (y2, x2), (y1, x2 + skew_amount)]
-
-        if self.skew_type == "ALL":
-            # Not currently in use, as it makes little sense to skew by the same amount
-            # in every direction if we have set magnitude manually.
-            # It may make sense to keep this, if we ensure the skew_amount below is randomised
-            # and cannot be manually set by the user.
-            corners = dict()
-            corners["top_left"] = (y1 - random.randint(1, skew_amount), x1 - random.randint(1, skew_amount))
-            corners["top_right"] = (y2 + random.randint(1, skew_amount), x1 - random.randint(1, skew_amount))
-            corners["bottom_right"] = (y2 + random.randint(1, skew_amount), x2 + random.randint(1, skew_amount))
-            corners["bottom_left"] = (y1 - random.randint(1, skew_amount), x2 + random.randint(1, skew_amount))
-
-            new_plane = [corners["top_left"], corners["top_right"], corners["bottom_right"], corners["bottom_left"]]
-
-        # To calculate the coefficients required by PIL for the perspective skew,
-        # see the following Stack Overflow discussion: https://goo.gl/sSgJdj
-        matrix = []
-
-        for p1, p2 in zip(new_plane, original_plane):
-            matrix.append([p1[0], p1[1], 1, 0, 0, 0, -p2[0] * p1[0], -p2[0] * p1[1]])
-            matrix.append([0, 0, 0, p1[0], p1[1], 1, -p2[1] * p1[0], -p2[1] * p1[1]])
-
-        A = np.matrix(matrix, dtype=float)
-        B = np.array(original_plane).reshape(8)
-
-        perspective_skew_coefficients_matrix = np.dot(np.linalg.pinv(A), B)
-        perspective_skew_coefficients_matrix = np.array(perspective_skew_coefficients_matrix).reshape(8)
-
-        def do(image):
-            return image.transform(image.size,
-                                   Image.PERSPECTIVE,
-                                   perspective_skew_coefficients_matrix,
-                                   resample=Image.BICUBIC)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class RotateStandard(Operation):
@@ -652,28 +439,7 @@ class RotateStandard(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        random_left = random.randint(self.max_left_rotation, 0)
-        random_right = random.randint(0, self.max_right_rotation)
-
-        left_or_right = random.randint(0, 1)
-
-        rotation = 0
-
-        if left_or_right == 0:
-            rotation = random_left
-        elif left_or_right == 1:
-            rotation = random_right
-
-        def do(image):
-            return image.rotate(rotation, expand=self.expand, resample=Image.BICUBIC, fillcolor=self.fillcolor)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Rotate(Operation):
@@ -718,21 +484,7 @@ class Rotate(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        random_factor = random.randint(1, 3)
-
-        def do(image):
-            if self.rotation == -1:
-                return image.rotate(90 * random_factor, expand=True)
-            else:
-                return image.rotate(self.rotation, expand=True)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class RotateRange(Operation):
@@ -793,64 +545,7 @@ class RotateRange(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        # TODO: Small rotations of 1 or 2 degrees can create black pixels
-        random_left = random.randint(self.max_left_rotation, 0)
-        random_right = random.randint(0, self.max_right_rotation)
-
-        left_or_right = random.randint(0, 1)
-
-        rotation = 0
-
-        if left_or_right == 0:
-            rotation = random_left
-        elif left_or_right == 1:
-            rotation = random_right
-
-        def do(image):
-            # Get size before we rotate
-            x = image.size[0]
-            y = image.size[1]
-
-            # Rotate, while expanding the canvas size
-            image = image.rotate(rotation, expand=True, resample=Image.BICUBIC)
-
-            # Get size after rotation, which includes the empty space
-            X = image.size[0]
-            Y = image.size[1]
-
-            # Get our two angles needed for the calculation of the largest area
-            angle_a = abs(rotation)
-            angle_b = 90 - angle_a
-
-            # Python deals in radians so get our radians
-            angle_a_rad = math.radians(angle_a)
-            angle_b_rad = math.radians(angle_b)
-
-            # Calculate the sins
-            angle_a_sin = math.sin(angle_a_rad)
-            angle_b_sin = math.sin(angle_b_rad)
-
-            # Find the maximum area of the rectangle that could be cropped
-            E = (math.sin(angle_a_rad)) / (math.sin(angle_b_rad)) * \
-                (Y - X * (math.sin(angle_a_rad) / math.sin(angle_b_rad)))
-            E = E / 1 - (math.sin(angle_a_rad) ** 2 / math.sin(angle_b_rad) ** 2)
-            B = X - E
-            A = (math.sin(angle_a_rad) / math.sin(angle_b_rad)) * B
-
-            # Crop this area from the rotated image
-            # image = image.crop((E, A, X - E, Y - A))
-            image = image.crop((int(round(E)), int(round(A)), int(round(X - E)), int(round(Y - A))))
-
-            # Return the image, re-sized to the size of the image passed originally
-            return image.resize((x, y), resample=Image.BICUBIC)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Resize(Operation):
@@ -889,17 +584,7 @@ class Resize(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        def do(image):
-            # TODO: Automatically change this to ANTIALIAS or BICUBIC depending on the size of the file
-            return image.resize((self.width, self.height), eval("Image.%s" % self.resample_filter))
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Flip(Operation):
@@ -938,26 +623,7 @@ class Flip(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        random_axis = random.randint(0, 1)
-
-        def do(image):
-            if self.top_bottom_left_right == "LEFT_RIGHT":
-                return image.transpose(Image.FLIP_LEFT_RIGHT)
-            elif self.top_bottom_left_right == "TOP_BOTTOM":
-                return image.transpose(Image.FLIP_TOP_BOTTOM)
-            elif self.top_bottom_left_right == "RANDOM":
-                if random_axis == 0:
-                    return image.transpose(Image.FLIP_LEFT_RIGHT)
-                elif random_axis == 1:
-                    return image.transpose(Image.FLIP_TOP_BOTTOM)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Crop(Operation):
@@ -1000,29 +666,7 @@ class Crop(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        w, h = images[0].size  # All images must be the same size, so we can just check the first image in the list
-
-        left_shift = random.randint(0, int((w - self.width)))
-        down_shift = random.randint(0, int((h - self.height)))
-
-        def do(image):
-
-            # TODO: Fix. We may want a full crop.
-            if self.width > w or self.height > h:
-                return image
-
-            if self.centre:
-                return image.crop(((w/2)-(self.width/2), (h/2)-(self.height/2), (w/2)+(self.width/2), (h/2)+(self.height/2)))
-            else:
-                return image.crop((left_shift, down_shift, self.width + left_shift, self.height + down_shift))
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class CropPercentage(Operation):
@@ -1063,33 +707,7 @@ class CropPercentage(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        if self.randomise_percentage_area:
-            r_percentage_area = round(random.uniform(0.1, self.percentage_area), 2)
-        else:
-            r_percentage_area = self.percentage_area
-
-        # The images must be of identical size, which is checked by Pipeline.ground_truth().
-        w, h = images[0].size
-
-        w_new = int(floor(w * r_percentage_area))  # TODO: Floor might return 0, so we need to check this.
-        h_new = int(floor(h * r_percentage_area))
-
-        left_shift = random.randint(0, int((w - w_new)))
-        down_shift = random.randint(0, int((h - h_new)))
-
-        def do(image):
-            if self.centre:
-                return image.crop(((w/2)-(w_new/2), (h/2)-(h_new/2), (w/2)+(w_new/2), (h/2)+(h_new/2)))
-            else:
-                return image.crop((left_shift, down_shift, w_new + left_shift, h_new + down_shift))
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class CropRandom(Operation):
@@ -1118,24 +736,7 @@ class CropRandom(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        w, h = images[0].size
-
-        w_new = int(floor(w * self.percentage_area))
-        h_new = int(floor(h * self.percentage_area))
-
-        random_left_shift = random.randint(0, int((w - w_new)))  # Note: randint() is from uniform distribution.
-        random_down_shift = random.randint(0, int((h - h_new)))
-
-        def do(image):
-            return image.crop((random_left_shift, random_down_shift, w_new + random_left_shift, h_new + random_down_shift))
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Shear(Operation):
@@ -1184,119 +785,7 @@ class Shear(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-        ######################################################################
-        # Old version which uses SciKit Image
-        ######################################################################
-        # We will use scikit-image for this so first convert to a matrix
-        # using NumPy
-        # amount_to_shear = round(random.uniform(self.max_shear_left, self.max_shear_right), 2)
-        # image_array = np.array(image)
-        # And here we are using SciKit Image's `transform` class.
-        # shear_transformer = transform.AffineTransform(shear=amount_to_shear)
-        # image_sheared = transform.warp(image_array, shear_transformer)
-        #
-        # Because of warnings
-        # with warnings.catch_warnings():
-        #     warnings.simplefilter("ignore")
-        #     return Image.fromarray(img_as_ubyte(image_sheared))
-        ######################################################################
-
-        width, height = images[0].size
-
-        # For testing.
-        # max_shear_left = 20
-        # max_shear_right = 20
-
-        angle_to_shear = int(random.uniform((abs(self.max_shear_left)*-1) - 1, self.max_shear_right + 1))
-        if angle_to_shear != -1: angle_to_shear += 1
-
-        # Alternative method
-        # Calculate our offset when cropping
-        # We know one angle, phi (angle_to_shear)
-        # We known theta = 180-90-phi
-        # We know one side, opposite (height of image)
-        # Adjacent is therefore:
-        # tan(theta) = opposite / adjacent
-        # A = opposite / tan(theta)
-        # theta = math.radians(180-90-angle_to_shear)
-        # A = height / math.tan(theta)
-
-        # Transformation matrices can be found here:
-        # https://en.wikipedia.org/wiki/Transformation_matrix
-        # The PIL affine transform expects the first two rows of
-        # any of the affine transformation matrices, seen here:
-        # https://en.wikipedia.org/wiki/Transformation_matrix#/media/File:2D_affine_transformation_matrix.svg
-
-        directions = ["x", "y"]
-        direction = random.choice(directions)
-
-        def do(image):
-
-            # We use the angle phi in radians later
-            phi = math.tan(math.radians(angle_to_shear))
-
-            if direction == "x":
-                # Here we need the unknown b, where a is
-                # the height of the image and phi is the
-                # angle we want to shear (our knowns):
-                # b = tan(phi) * a
-                shift_in_pixels = phi * height
-
-                if shift_in_pixels > 0:
-                    shift_in_pixels = math.ceil(shift_in_pixels)
-                else:
-                    shift_in_pixels = math.floor(shift_in_pixels)
-
-                # For negative tilts, we reverse phi and set offset to 0
-                # Also matrix offset differs from pixel shift for neg
-                # but not for pos so we will copy this value in case
-                # we need to change it
-                matrix_offset = shift_in_pixels
-                if angle_to_shear <= 0:
-                    shift_in_pixels = abs(shift_in_pixels)
-                    matrix_offset = 0
-                    phi = abs(phi) * -1
-
-                # Note: PIL expects the inverse scale, so 1/scale_factor for example.
-                transform_matrix = (1, phi, -matrix_offset,
-                                    0, 1, 0)
-
-                image = image.transform((int(round(width + shift_in_pixels)), height),
-                                        Image.AFFINE,
-                                        transform_matrix,
-                                        Image.BICUBIC)
-
-                image = image.crop((abs(shift_in_pixels), 0, width, height))
-
-                return image.resize((width, height), resample=Image.BICUBIC)
-
-            elif direction == "y":
-                shift_in_pixels = phi * width
-
-                matrix_offset = shift_in_pixels
-                if angle_to_shear <= 0:
-                    shift_in_pixels = abs(shift_in_pixels)
-                    matrix_offset = 0
-                    phi = abs(phi) * -1
-
-                transform_matrix = (1, 0, 0,
-                                    phi, 1, -matrix_offset)
-
-                image = image.transform((width, int(round(height + shift_in_pixels))),
-                                        Image.AFFINE,
-                                        transform_matrix,
-                                        Image.BICUBIC)
-
-                image = image.crop((0, abs(shift_in_pixels), width, height))
-
-                return image.resize((width, height), resample=Image.BICUBIC)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Scale(Operation):
@@ -1335,21 +824,7 @@ class Scale(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        def do(image):
-            w, h = image.size
-
-            new_h = int(h * self.scale_factor)
-            new_w = int(w * self.scale_factor)
-
-            return image.resize((new_w, new_h), resample=Image.BICUBIC)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Distort(Operation):
@@ -1396,104 +871,7 @@ class Distort(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        w, h = images[0].size
-
-        horizontal_tiles = self.grid_width
-        vertical_tiles = self.grid_height
-
-        width_of_square = int(floor(w / float(horizontal_tiles)))
-        height_of_square = int(floor(h / float(vertical_tiles)))
-
-        width_of_last_square = w - (width_of_square * (horizontal_tiles - 1))
-        height_of_last_square = h - (height_of_square * (vertical_tiles - 1))
-
-        dimensions = []
-
-        for vertical_tile in range(vertical_tiles):
-            for horizontal_tile in range(horizontal_tiles):
-                if vertical_tile == (vertical_tiles - 1) and horizontal_tile == (horizontal_tiles - 1):
-                    dimensions.append([horizontal_tile * width_of_square,
-                                       vertical_tile * height_of_square,
-                                       width_of_last_square + (horizontal_tile * width_of_square),
-                                       height_of_last_square + (height_of_square * vertical_tile)])
-                elif vertical_tile == (vertical_tiles - 1):
-                    dimensions.append([horizontal_tile * width_of_square,
-                                       vertical_tile * height_of_square,
-                                       width_of_square + (horizontal_tile * width_of_square),
-                                       height_of_last_square + (height_of_square * vertical_tile)])
-                elif horizontal_tile == (horizontal_tiles - 1):
-                    dimensions.append([horizontal_tile * width_of_square,
-                                       vertical_tile * height_of_square,
-                                       width_of_last_square + (horizontal_tile * width_of_square),
-                                       height_of_square + (height_of_square * vertical_tile)])
-                else:
-                    dimensions.append([horizontal_tile * width_of_square,
-                                       vertical_tile * height_of_square,
-                                       width_of_square + (horizontal_tile * width_of_square),
-                                       height_of_square + (height_of_square * vertical_tile)])
-
-        # For loop that generates polygons could be rewritten, but maybe harder to read?
-        # polygons = [x1,y1, x1,y2, x2,y2, x2,y1 for x1,y1, x2,y2 in dimensions]
-
-        # last_column = [(horizontal_tiles - 1) + horizontal_tiles * i for i in range(vertical_tiles)]
-        last_column = []
-        for i in range(vertical_tiles):
-            last_column.append((horizontal_tiles-1)+horizontal_tiles*i)
-
-        last_row = range((horizontal_tiles * vertical_tiles) - horizontal_tiles, horizontal_tiles * vertical_tiles)
-
-        polygons = []
-        for x1, y1, x2, y2 in dimensions:
-            polygons.append([x1, y1, x1, y2, x2, y2, x2, y1])
-
-        polygon_indices = []
-        for i in range((vertical_tiles * horizontal_tiles) - 1):
-            if i not in last_row and i not in last_column:
-                polygon_indices.append([i, i + 1, i + horizontal_tiles, i + 1 + horizontal_tiles])
-
-        for a, b, c, d in polygon_indices:
-            dx = random.randint(-self.magnitude, self.magnitude)
-            dy = random.randint(-self.magnitude, self.magnitude)
-
-            x1, y1, x2, y2, x3, y3, x4, y4 = polygons[a]
-            polygons[a] = [x1, y1,
-                            x2, y2,
-                            x3 + dx, y3 + dy,
-                            x4, y4]
-
-            x1, y1, x2, y2, x3, y3, x4, y4 = polygons[b]
-            polygons[b] = [x1, y1,
-                            x2 + dx, y2 + dy,
-                            x3, y3,
-                            x4, y4]
-
-            x1, y1, x2, y2, x3, y3, x4, y4 = polygons[c]
-            polygons[c] = [x1, y1,
-                            x2, y2,
-                            x3, y3,
-                            x4 + dx, y4 + dy]
-
-            x1, y1, x2, y2, x3, y3, x4, y4 = polygons[d]
-            polygons[d] = [x1 + dx, y1 + dy,
-                            x2, y2,
-                            x3, y3,
-                            x4, y4]
-
-        generated_mesh = []
-        for i in range(len(dimensions)):
-            generated_mesh.append([dimensions[i], polygons[i]])
-
-        def do(image):
-
-            return image.transform(image.size, Image.MESH, generated_mesh, resample=Image.BICUBIC)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class GaussianDistortion(Operation):
@@ -1571,129 +949,7 @@ class GaussianDistortion(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-        w, h = images[0].size
-
-        horizontal_tiles = self.grid_width
-        vertical_tiles = self.grid_height
-
-        width_of_square = int(floor(w / float(horizontal_tiles)))
-        height_of_square = int(floor(h / float(vertical_tiles)))
-
-        width_of_last_square = w - (width_of_square * (horizontal_tiles - 1))
-        height_of_last_square = h - (height_of_square * (vertical_tiles - 1))
-
-        dimensions = []
-
-        for vertical_tile in range(vertical_tiles):
-            for horizontal_tile in range(horizontal_tiles):
-                if vertical_tile == (vertical_tiles - 1) and horizontal_tile == (horizontal_tiles - 1):
-                    dimensions.append([horizontal_tile * width_of_square,
-                                       vertical_tile * height_of_square,
-                                       width_of_last_square + (horizontal_tile * width_of_square),
-                                       height_of_last_square + (height_of_square * vertical_tile)])
-                elif vertical_tile == (vertical_tiles - 1):
-                    dimensions.append([horizontal_tile * width_of_square,
-                                       vertical_tile * height_of_square,
-                                       width_of_square + (horizontal_tile * width_of_square),
-                                       height_of_last_square + (height_of_square * vertical_tile)])
-                elif horizontal_tile == (horizontal_tiles - 1):
-                    dimensions.append([horizontal_tile * width_of_square,
-                                       vertical_tile * height_of_square,
-                                       width_of_last_square + (horizontal_tile * width_of_square),
-                                       height_of_square + (height_of_square * vertical_tile)])
-                else:
-                    dimensions.append([horizontal_tile * width_of_square,
-                                       vertical_tile * height_of_square,
-                                       width_of_square + (horizontal_tile * width_of_square),
-                                       height_of_square + (height_of_square * vertical_tile)])
-
-        last_column = []
-        for i in range(vertical_tiles):
-            last_column.append((horizontal_tiles-1)+horizontal_tiles*i)
-
-        last_row = range((horizontal_tiles * vertical_tiles) - horizontal_tiles, horizontal_tiles * vertical_tiles)
-
-        polygons = []
-        for x1, y1, x2, y2 in dimensions:
-            polygons.append([x1, y1, x1, y2, x2, y2, x2, y1])
-
-        polygon_indices = []
-        for i in range((vertical_tiles * horizontal_tiles) - 1):
-            if i not in last_row and i not in last_column:
-                polygon_indices.append([i, i + 1, i + horizontal_tiles, i + 1 + horizontal_tiles])
-
-        def sigmoidf(x, y, sdx=0.05, sdy=0.05, mex=0.5, mey=0.5, const=1):
-            sigmoid = lambda x1, y1:  (const * (math.exp(-(((x1-mex)**2)/sdx + ((y1-mey)**2)/sdy) )) + max(0,-const) - max(0, const))
-            xl = np.linspace(0,1)
-            yl = np.linspace(0, 1)
-            X, Y = np.meshgrid(xl, yl)
-
-            Z = np.vectorize(sigmoid)(X, Y)
-            mino = np.amin(Z)
-            maxo = np.amax(Z)
-            res = sigmoid(x, y)
-            res = max(((((res - mino) * (1 - 0)) / (maxo - mino)) + 0), 0.01)*self.magnitude
-            return res
-
-        def corner(x, y, corner="ul", method="out", sdx=0.05, sdy=0.05, mex=0.5, mey=0.5):
-            ll = {'dr': (0, 0.5, 0, 0.5), 'dl': (0.5, 1, 0, 0.5), 'ur': (0, 0.5, 0.5, 1), 'ul': (0.5, 1, 0.5, 1), 'bell': (0, 1, 0, 1)}
-            new_c = ll[corner]
-            new_x = (((x - 0) * (new_c[1] - new_c[0])) / (1 - 0)) + new_c[0]
-            new_y = (((y - 0) * (new_c[3] - new_c[2])) / (1 - 0)) + new_c[2]
-            if method == "in":
-                const = 1
-            else:
-                if method == "out":
-                    const =- 1
-                else:
-                    const = 1
-            res = sigmoidf(x=new_x, y=new_y,sdx=sdx, sdy=sdy, mex=mex, mey=mey, const=const)
-
-            return res
-
-        def do(image):
-
-            for a, b, c, d in polygon_indices:
-                x1, y1, x2, y2, x3, y3, x4, y4 = polygons[a]
-
-                sigmax = corner(x=x3/w, y=y3/h, corner=self.corner, method=self.method, sdx=self.sdx, sdy=self.sdy, mex=self.mex, mey=self.mey)
-                dx = np.random.normal(0, sigmax, 1)[0]
-                dy = np.random.normal(0, sigmax, 1)[0]
-                polygons[a] = [x1, y1,
-                               x2, y2,
-                               x3 + dx, y3 + dy,
-                               x4, y4]
-
-                x1, y1, x2, y2, x3, y3, x4, y4 = polygons[b]
-                polygons[b] = [x1, y1,
-                               x2 + dx, y2 + dy,
-                               x3, y3,
-                               x4, y4]
-
-                x1, y1, x2, y2, x3, y3, x4, y4 = polygons[c]
-                polygons[c] = [x1, y1,
-                               x2, y2,
-                               x3, y3,
-                               x4 + dx, y4 + dy]
-
-                x1, y1, x2, y2, x3, y3, x4, y4 = polygons[d]
-                polygons[d] = [x1 + dx, y1 + dy,
-                               x2, y2,
-                               x3, y3,
-                               x4, y4]
-
-            generated_mesh = []
-            for i in range(len(dimensions)):
-                generated_mesh.append([dimensions[i], polygons[i]])
-
-            return image.transform(image.size, Image.MESH, generated_mesh, resample=Image.BICUBIC)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Zoom(Operation):
@@ -1732,27 +988,7 @@ class Zoom(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-        factor = round(random.uniform(self.min_factor, self.max_factor), 2)
-
-        def do(image):
-            w, h = image.size
-
-            image_zoomed = image.resize((int(round(image.size[0] * factor)),
-                                         int(round(image.size[1] * factor))),
-                                         resample=Image.BICUBIC)
-            w_zoomed, h_zoomed = image_zoomed.size
-
-            return image_zoomed.crop((floor((float(w_zoomed) / 2) - (float(w) / 2)),
-                                      floor((float(h_zoomed) / 2) - (float(h) / 2)),
-                                      floor((float(w_zoomed) / 2) + (float(w) / 2)),
-                                      floor((float(h_zoomed) / 2) + (float(h) / 2))))
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class ZoomRandom(Operation):
@@ -1793,30 +1029,7 @@ class ZoomRandom(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        if self.randomise:
-            r_percentage_area = round(random.uniform(0.1, self.percentage_area), 2)
-        else:
-            r_percentage_area = self.percentage_area
-
-        w, h = images[0].size
-        w_new = int(floor(w * r_percentage_area))
-        h_new = int(floor(h * r_percentage_area))
-
-        random_left_shift = random.randint(0, (w - w_new))  # Note: randint() is from uniform distribution.
-        random_down_shift = random.randint(0, (h - h_new))
-
-        def do(image):
-            image = image.crop((random_left_shift, random_down_shift, w_new + random_left_shift, h_new + random_down_shift))
-
-            return image.resize((w, h), resample=Image.BICUBIC)
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class HSVShifting(Operation):
@@ -1831,29 +1044,6 @@ class HSVShifting(Operation):
         self.value_scale = value_scale
         self.value_shift = value_shift
 
-    def perform_operation(self, images):
-
-        def do(image):
-            hsv = np.array(image.convert("HSV"), 'float64')
-            hsv /= 255.
-
-            hsv[..., 0] += np.random.uniform(-self.hue_shift, self.hue_shift)
-            hsv[..., 1] *= np.random.uniform(1 / (1 + self.saturation_scale), 1 + self.saturation_scale)
-            hsv[..., 1] += np.random.uniform(-self.saturation_shift, self.saturation_shift)
-            hsv[..., 2] *= np.random.uniform(1 / (1 + self.value_scale), 1 + self.value_scale)
-            hsv[..., 2] += np.random.uniform(-self.value_shift, self.value_shift)
-
-            hsv.clip(0, 1, hsv)
-            hsv = np.uint8(np.round(hsv * 255.))
-
-            return Image.fromarray(hsv, "HSV").convert("RGB")
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
 
 
 class RandomErasing(Operation):
@@ -1892,39 +1082,7 @@ class RandomErasing(Operation):
         :return: The transformed image(s) as a list of object(s) of type
          PIL.Image.
         """
-
-        # We are assuming here that all images are the same size.
-        w, h = images[0].size
-
-        w_occlusion_max = int(w * self.rectangle_area)
-        h_occlusion_max = int(h * self.rectangle_area)
-
-        w_occlusion_min = int(w * 0.1)
-        h_occlusion_min = int(h * 0.1)
-
-        w_occlusion = random.randint(w_occlusion_min, w_occlusion_max)
-        h_occlusion = random.randint(h_occlusion_min, h_occlusion_max)
-
-        random_position_x = random.randint(0, w - w_occlusion)
-        random_position_y = random.randint(0, h - h_occlusion)
-
-        def do(image):
-
-            if len(image.getbands()) == 1:
-                rectangle = Image.fromarray(np.uint8(np.random.rand(w_occlusion, h_occlusion) * 255))
-            else:
-                rectangle = Image.fromarray(np.uint8(np.random.rand(w_occlusion, h_occlusion, len(image.getbands())) * 255))
-
-            image.paste(rectangle, (random_position_x, random_position_y))
-
-            return image
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Custom(Operation):
@@ -1970,7 +1128,7 @@ class Custom(Operation):
         :return: The transformed image(s) (other functions in the pipeline
          will expect an image of type PIL.Image)
         """
-        return self.function_name(images, **self.function_arguments)
+        pass
 
 
 class ZoomGroundTruth(Operation):
@@ -2008,27 +1166,7 @@ class ZoomGroundTruth(Operation):
         :type images: List containing PIL.Image object(s).
         :return: The zoomed in image(s) as a list of PIL.Image object(s).
         """
-        factor = round(random.uniform(self.min_factor, self.max_factor), 2)
-
-        def do(image):
-
-            w, h = image.size
-
-            # TODO: Join these two functions together so that we don't have this image_zoom variable lying around.
-            image_zoomed = image.resize((int(round(image.size[0] * factor)), int(round(image.size[1] * factor))), resample=Image.BICUBIC)
-            w_zoomed, h_zoomed = image_zoomed.size
-
-            return image_zoomed.crop((floor((float(w_zoomed) / 2) - (float(w) / 2)),
-                                      floor((float(h_zoomed) / 2) - (float(h) / 2)),
-                                      floor((float(w_zoomed) / 2) + (float(w) / 2)),
-                                      floor((float(h_zoomed) / 2) + (float(h) / 2))))
-
-        augmented_images = []
-
-        for image in images:
-            augmented_images.append(do(image))
-
-        return augmented_images
+        pass
 
 
 class Mixup(Operation):
@@ -2099,32 +1237,4 @@ class Mixup(Operation):
         This is therefore future work, and may only be possible when used in
         combination with generators.
         """
-
-        if self.alpha > 0:
-            lambda_value = np.random.beta(self.alpha, self.alpha)
-        else:
-            lambda_value = 1
-
-        def do(image1, image2, y1, y2):
-
-            image1 = np.asarray(image1)
-            image1 = image1.astype('float32')
-
-            image2 = np.asarray(image2)
-            image2 = image2.astype('float32')
-
-            mixup_x = lambda_value * image1 + (1 - lambda_value) * image2
-
-            mixup_y = lambda_value * y1 + (1 - lambda_value) * y2
-
-            return mixup_x, mixup_y
-
-        augmented_images = []
-
-        y1 = np.array([0.0, 1.0])
-        y2 = np.array([1.0, 0.0])
-
-        for image in images:
-            augmented_images.append(do(image, image, y1, y2))
-
-        return augmented_images
+        pass

@@ -86,29 +86,11 @@ class AugmentorImage(object):
         Numerical class label (auto assigned): %s
         """ % (self._image_path, self._ground_truth, self._file_format, self._class_label, self._class_label_int)
 
-    @property
-    def pil_images(self):
-        return self._pil_images
 
-    @pil_images.setter
-    def pil_images(self, value):
-        self._pil_images = value
 
-    @property
-    def image_arrays(self):
-        return self._image_arrays
 
-    @image_arrays.setter
-    def image_arrays(self, value):
-        self._image_arrays = value
 
-    @property
-    def class_label_int(self):
-        return self._class_label_int
 
-    @class_label_int.setter
-    def class_label_int(self, value):
-        self._class_label_int = value
 
     @property
     def output_directory(self):
@@ -120,11 +102,8 @@ class AugmentorImage(object):
         :setter: Sets this image's output directory.
         :type: String
         """
-        return self._output_directory
+        pass
 
-    @output_directory.setter
-    def output_directory(self, value):
-        self._output_directory = value
 
     @property
     def image_path(self):
@@ -136,15 +115,9 @@ class AugmentorImage(object):
         :setter: Sets this image's image path
         :type: String
         """
-        return self._image_path
+        pass
 
-    @image_path.setter
-    def image_path(self, value):
-        self._image_path = value
 
-    @property
-    def pil_images(self):
-        return self._pil_images
 
     @property
     def image_file_name(self):
@@ -156,31 +129,13 @@ class AugmentorImage(object):
         :getter: Returns this image's file name.
         :type: String
         """
-        return os.path.basename(self._image_path)
+        pass
 
-    @property
-    def class_label(self):
-        return self._class_label
 
-    @class_label.setter
-    def class_label(self, value):
-        self._class_label = value
 
-    @property
-    def label(self):
-        return self._label
 
-    @label.setter
-    def label(self, value):
-        self._label = value
 
-    @property
-    def categorical_label(self):
-        return self._categorical_label
 
-    @categorical_label.setter
-    def categorical_label(self, value):
-        self._categorical_label = value
 
     @property
     def ground_truth(self):
@@ -192,34 +147,13 @@ class AugmentorImage(object):
         :setter: Sets this image's ground truth file path.
         :type: String
         """
-        return self._ground_truth
-
-    @ground_truth.setter
-    def ground_truth(self, value):
-        if os.path.isfile(value):
-            self._ground_truth = value
-
-    @property
-    def label_pair(self):
-        return self._class_label_int, self._class_label
-
-    @property
-    def file_format(self):
-        return self._file_format
-
-    @file_format.setter
-    def file_format(self, value):
-        self._file_format = value
+        pass
 
 
-def parse_user_parameter(user_param):
 
-    if isinstance(user_param, numbers.Real):
-        return user_param
-    elif isinstance(user_param, tuple):
-        return random.sample(user_param, 1)[0]
-    elif isinstance(user_param, list):
-        return random.choice(np.arange(*user_param))
+
+
+
 
 
 def extract_paths_and_extensions(image_path):
@@ -232,10 +166,7 @@ def extract_paths_and_extensions(image_path):
     :return: A 3-tuple containing the image's file name, extension, and
      root path.
     """
-    file_name, extension = os.path.splitext(image_path)
-    root_path = os.path.dirname(image_path)
-
-    return file_name, extension, root_path
+    pass
 
 
 def scan(source_directory, output_directory):
@@ -352,20 +283,3 @@ def scan_directory(source_directory):
     return list_of_files
 
 
-def scan_directory_with_classes(source_directory):
-    warnings.warn("The scan_directory_with_classes() function has been deprecated.", DeprecationWarning)
-    l = glob.glob(os.path.join(source_directory, '*'))
-
-    directories = []
-
-    for f in l:
-        if os.path.isdir(f):
-            directories.append(f)
-
-    list_of_files = {}
-
-    for d in directories:
-        list_of_files_current_folder = scan_directory(d)
-        list_of_files[os.path.split(d)[1]] = list_of_files_current_folder
-
-    return list_of_files
